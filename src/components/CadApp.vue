@@ -80,7 +80,7 @@ export default {
       file: null,
       renderer: null,
       raycaster: new THREE.Raycaster(),
-      selectionMode: 'face',
+      selectionMode: 'edge',
       selectedEntities: [],
       triangleToFace: [],
       distance: null,
@@ -246,7 +246,8 @@ export default {
         faceId,
         label: `Face ${faceId + 1}`,
         preview,
-        deviation: projected.deviation
+        deviation: projected.deviation,
+        pointLocal: { x: projected.x, y: projected.y, z: projected.z }
       }
     },
     pickEdgeEntity(faceId, worldPoint, mesh) {
@@ -279,6 +280,9 @@ export default {
       }
     },
     isDuplicateSelection(candidate) {
+      if (candidate.type === 'face' && this.selectionMode === 'face') {
+        return false
+      }
       return this.selectedEntities.some(entity => {
         if (entity.type !== candidate.type) return false
         if (entity.faceId !== candidate.faceId) return false
@@ -287,6 +291,18 @@ export default {
     },
     measureEntities() {
       if (this.selectedEntities.length !== 2) return
+      if (this.selectionMode === 'face') {
+        const [first, second] = this.selectedEntities
+        if (!first.pointLocal || !second.pointLocal) {
+          this.log('Face points are unavailable for distance.')
+          return
+        }
+        this.distance = this.kernel.distanceBetweenPoints(first.pointLocal, second.pointLocal)
+        this.renderer.setMeasurement([first.preview, second.preview])
+        this.log(`Measured face point distance: ${this.distance.toFixed(3)} ${this.kernel.unit}.`)
+        return
+      }
+
       let result = null
       try {
         result = this.kernel.distanceBetweenEntities(this.selectedEntities[0], this.selectedEntities[1])
@@ -308,12 +324,13 @@ export default {
       const points = this.selectedEntities
         .map(entity => entity.preview)
         .filter(Boolean)
-      this.renderer.setMeasurement(points)
+      this.renderer.setSelectionPoints(points)
     },
     clearMeasurement() {
       this.selectedEntities = []
       this.distance = null
       if (this.renderer) {
+        this.renderer.setSelectionPoints([])
         this.renderer.setMeasurement([])
       }
     },

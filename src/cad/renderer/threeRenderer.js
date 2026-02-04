@@ -29,6 +29,7 @@ export function createRenderer(container) {
   scene.add(grid)
 
   let modelMesh = null
+  let selectionGroup = null
   let measurementGroup = null
 
   function setModel(geometry) {
@@ -44,18 +45,11 @@ export function createRenderer(container) {
     scene.add(modelMesh)
   }
 
-  function setMeasurement(points) {
-    if (measurementGroup) scene.remove(measurementGroup)
-
-    if (!points || points.length === 0) {
-      measurementGroup = null
-      return
-    }
-
+  function buildMarkerGroup(points, color) {
     const group = new THREE.Group()
     const markerGeometry = new THREE.SphereGeometry(1.6, 16, 16)
     const markerMaterial = new THREE.MeshStandardMaterial({
-      color: 0x2b59c3,
+      color,
       depthTest: false,
       depthWrite: false
     })
@@ -65,6 +59,31 @@ export function createRenderer(container) {
       marker.position.copy(point)
       group.add(marker)
     })
+
+    return group
+  }
+
+  function setSelectionPoints(points) {
+    if (selectionGroup) scene.remove(selectionGroup)
+
+    if (!points || points.length === 0) {
+      selectionGroup = null
+      return
+    }
+
+    selectionGroup = buildMarkerGroup(points, 0x111017)
+    scene.add(selectionGroup)
+  }
+
+  function setMeasurement(points) {
+    if (measurementGroup) scene.remove(measurementGroup)
+
+    if (!points || points.length === 0) {
+      measurementGroup = null
+      return
+    }
+
+    const group = buildMarkerGroup(points, 0x2b59c3)
 
     if (points.length === 2) {
       const lineGeometry = new THREE.BufferGeometry().setFromPoints(points)
@@ -97,6 +116,7 @@ export function createRenderer(container) {
     resize,
     render,
     setModel,
+    setSelectionPoints,
     setMeasurement,
     getModelMesh: () => modelMesh
   }

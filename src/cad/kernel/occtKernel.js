@@ -389,6 +389,18 @@ export function createOcctKernel() {
       queryPoint.delete()
 
       return result
+    },
+    distanceBetweenPoints(pointA, pointB) {
+      if (!currentOcct) {
+        throw new Error('OpenCascade kernel is not ready yet.')
+      }
+      const occt = currentOcct
+      const p1 = new occt.gp_Pnt_3(pointA.x, pointA.y, pointA.z)
+      const p2 = new occt.gp_Pnt_3(pointB.x, pointB.y, pointB.z)
+      const value = p1.Distance(p2)
+      p1.delete()
+      p2.delete()
+      return value
     }
   }
 }
