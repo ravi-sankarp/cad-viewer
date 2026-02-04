@@ -34,6 +34,7 @@
     <main class="app-main">
       <section class="viewer-panel">
         <div ref="viewer" class="viewer"></div>
+        <button class="reset-btn canvas-btn" type="button" @click="resetView">Reset View</button>
         <div class="status">
           <div>
             <strong>Kernel:</strong> {{ kernel.kind }}
@@ -167,6 +168,7 @@ export default {
         geometry.computeVertexNormals()
 
         this.renderer.setModel(geometry)
+        this.renderer.fitToModel()
         this.triangleToFace = tessellation.triangleToFace || []
         this.clearMeasurement()
         this.log('Model loaded and tessellated with face mapping.')
@@ -179,6 +181,11 @@ export default {
       this.selectionMode = mode
       this.clearMeasurement()
       this.log(`Selection mode set to ${mode}.`)
+    },
+    resetView() {
+      if (!this.renderer) return
+      this.renderer.fitToModel()
+      this.log('View reset to fit model.')
     },
     onPointerDown(event) {
       if (!this.renderer) return
@@ -416,16 +423,42 @@ export default {
   color: #fefaf3;
 }
 
+.reset-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: rgba(17, 16, 23, 0.08);
+  color: #111017;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reset-btn:hover {
+  background: rgba(17, 16, 23, 0.16);
+}
+
+.canvas-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  background: rgba(244, 241, 234, 0.9);
+}
+
 .app-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 20px;
   padding: 24px 32px 32px;
+  min-height: calc(85vh);
+  align-items: stretch;
 }
 
 .viewer-panel {
   position: relative;
-  min-height: 560px;
+  min-height: 0;
+  height: 100%;
   background: #f4f1ea;
   border-radius: 24px;
   overflow: hidden;

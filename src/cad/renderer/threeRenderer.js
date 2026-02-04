@@ -45,6 +45,30 @@ export function createRenderer(container) {
     scene.add(modelMesh)
   }
 
+  function fitToModel() {
+    if (!modelMesh) return
+
+    const box = new THREE.Box3().setFromObject(modelMesh)
+    if (box.isEmpty()) return
+
+    const size = new THREE.Vector3()
+    const center = new THREE.Vector3()
+    box.getSize(size)
+    box.getCenter(center)
+
+    const maxDim = Math.max(size.x, size.y, size.z)
+    const fov = (camera.fov * Math.PI) / 180
+    const distance = maxDim / (2 * Math.tan(fov / 2))
+    const offset = distance * 1.2
+
+    controls.target.copy(center)
+    camera.position.copy(center.clone().add(new THREE.Vector3(offset, offset, offset)))
+    camera.near = Math.max(0.1, distance / 100)
+    camera.far = distance * 100
+    camera.updateProjectionMatrix()
+    controls.update()
+  }
+
   function buildMarkerGroup(points, color) {
     const group = new THREE.Group()
     const markerGeometry = new THREE.SphereGeometry(1.6, 16, 16)
@@ -116,6 +140,7 @@ export function createRenderer(container) {
     resize,
     render,
     setModel,
+    fitToModel,
     setSelectionPoints,
     setMeasurement,
     getModelMesh: () => modelMesh
